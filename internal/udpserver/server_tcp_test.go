@@ -12,6 +12,8 @@ import (
 	"encoding/binary"
 	"io"
 	"net"
+	"net/http"
+	"net/http/httptest"
 	"sync"
 	"testing"
 	"time"
@@ -287,5 +289,35 @@ func TestItoaPort(t *testing.T) {
 		if got := itoaPort(tc.in); got != tc.want {
 			t.Errorf("itoaPort(%d) = %q, want %q", tc.in, got, tc.want)
 		}
+	}
+}
+
+func TestHealthHandlerWaitsForTCPAndDoesNotExposeMetrics(t *testing.T) {
+	server := &Server{}
+	server.cfg.TCPListenerEnabled = true
+	handler := server.HealthHandler()
+
+	request := func(path string) *httptest.ResponseRecorder {
+		t.Helper()
+		recorder := httptest.NewRecorder()
+		handler.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, path, nil))
+		return recorder
+	}
+
+	if got := request("/healthz").Code; got != http.StatusServiceUnavailable {
+		t.Fatalf("health before server start: got=%d want=%d", got, http.StatusServiceUnavailable)
+	}
+
+	server.running.Store(true)
+	if got := request("/healthz").Code; got != http.StatusServiceUnavailable {
+		t.Fatalf("health before TCP readiness: got=%d want=%d", got, http.StatusServiceUnavailable)
+	}
+
+	server.tcpListenerUp.Store(1)
+	if got := request("/healthz").Code; got != http.StatusOK {
+		t.Fatalf("health after TCP readiness: got=%d want=%d", got, http.StatusOK)
+	}
+	if got := request("/metrics").Code; got != http.StatusNotFound {
+		t.Fatalf("metrics endpoint should be hidden: got=%d want=%d", got, http.StatusNotFound)
 	}
 }

@@ -40,6 +40,7 @@ func main() {
 	capabilitiesFlag := flag.Bool("capabilities", false, "Print supported tunnel modes and DNS transports, then exit")
 	checkConfigFlag := flag.Bool("check-config", false, "Validate configuration without opening listeners or generating keys")
 	metricsAddress := flag.String("metrics-address", "", "Optional HTTP health/Prometheus listen address (for example 127.0.0.1:9090)")
+	healthOnlyMetrics := flag.Bool("health-only", false, "Expose only /healthz on the HTTP listener; do not expose metrics")
 	configFlags, err := config.NewServerConfigFlagBinder(flag.CommandLine)
 	if err != nil {
 		_, _ = fmt.Fprintf(os.Stderr, "Server flag setup failed: %v\n", err)
@@ -143,7 +144,13 @@ func main() {
 		}
 		log.Infof("Metrics and health listener ready: <cyan>%s</cyan>", listener.Addr())
 		go func() {
-			if serveErr := srv.ServeMetrics(ctx, listener); serveErr != nil && ctx.Err() == nil {
+			var serveErr error
+			if *healthOnlyMetrics {
+				serveErr = srv.ServeHealth(ctx, listener)
+			} else {
+				serveErr = srv.ServeMetrics(ctx, listener)
+			}
+			if serveErr != nil && ctx.Err() == nil {
 				log.Errorf("Metrics listener stopped unexpectedly: %v", serveErr)
 				stop()
 			}

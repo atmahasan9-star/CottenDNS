@@ -18,11 +18,12 @@ func TestLoadClientResolversSupportsIPCIDRAndPort(t *testing.T) {
 	path := filepath.Join(dir, "client_resolvers.txt")
 
 	content := `
-8.8.8.8
-1.1.1.1:5353
-192.168.10.0/30:5300
-[2001:db8::1]:5400
-`
+	8.8.8.8
+	1.1.1.1:5353
+	192.168.10.0/30:5300
+	[2001:db8::1]:5400
+	shuttle.proxy.rlwy.net:15140
+	`
 	if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
 		t.Fatalf("WriteFile failed: %v", err)
 	}
@@ -32,8 +33,8 @@ func TestLoadClientResolversSupportsIPCIDRAndPort(t *testing.T) {
 		t.Fatalf("LoadClientResolvers returned error: %v", err)
 	}
 
-	if len(resolvers) != 5 {
-		t.Fatalf("unexpected resolver count: got=%d want=%d", len(resolvers), 5)
+	if len(resolvers) != 6 {
+		t.Fatalf("unexpected resolver count: got=%d want=%d", len(resolvers), 6)
 	}
 	if resolverMap["8.8.8.8"] != 53 {
 		t.Fatalf("unexpected default port: got=%d want=%d", resolverMap["8.8.8.8"], 53)
@@ -46,6 +47,9 @@ func TestLoadClientResolversSupportsIPCIDRAndPort(t *testing.T) {
 	}
 	if resolverMap["2001:db8::1"] != 5400 {
 		t.Fatalf("unexpected IPv6 port: got=%d want=%d", resolverMap["2001:db8::1"], 5400)
+	}
+	if resolverMap["shuttle.proxy.rlwy.net"] != 15140 {
+		t.Fatalf("unexpected Railway proxy port: got=%d want=%d", resolverMap["shuttle.proxy.rlwy.net"], 15140)
 	}
 }
 

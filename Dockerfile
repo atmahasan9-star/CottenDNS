@@ -25,7 +25,7 @@ COPY LICENSE THIRD_PARTY_NOTICES.md SOAR_LICENSE.txt QUIC_GO_LICENSE.txt QPACK_L
 COPY server_config.toml.simple /opt/cottendns/server_config.toml.simple
 COPY docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
 RUN chmod 0755 /usr/local/bin/docker-entrypoint.sh && chown -R cottendns:cottendns /data
-EXPOSE 53/udp 53/tcp 9090/tcp
+EXPOSE 53/udp 53/tcp 5353/udp 5353/tcp 9090/tcp
 VOLUME ["/data"]
-HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 CMD wget -qO- http://127.0.0.1:9090/healthz || exit 1
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 CMD wget -qO- "http://127.0.0.1:${PORT:-9090}/healthz" || exit 1
 ENTRYPOINT ["/usr/local/bin/docker-entrypoint.sh"]

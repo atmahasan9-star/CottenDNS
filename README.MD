@@ -111,6 +111,7 @@ Max also supports `client -config client_config.toml -resolvers client_resolvers
 | Add IPv6 and automatic fallback | [IPv4 and IPv6 setup](#ipv4-and-ipv6-setup) |
 | Harden a public server | [Flood and abuse protection](#flood-and-abuse-protection) |
 | Run the server with Docker | [Docker server installation](#docker-server-installation) |
+| Deploy on Railway (TCP-only, Persian guide) | [Railway deployment notes](docs/RAILWAY_FA.md) |
 | Understand the adaptive transport system | [Automatic behavior](#automatic-behavior) |
 | Pick a speed or survival profile | [Choose a profile](#choose-a-profile) |
 | Check server load and tunnel health | [Monitoring](#monitoring) |

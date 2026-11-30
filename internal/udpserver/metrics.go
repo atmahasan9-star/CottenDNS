@@ -310,9 +310,40 @@ func (s *Server) MetricsHandler() http.Handler {
 	return mux
 }
 
+// HealthHandler exposes only the minimal liveness endpoint for platforms that
+// require a publicly reachable HTTP healthcheck. In particular, it does not
+// expose Prometheus metrics or the detailed runtime snapshot.
+func (s *Server) HealthHandler() http.Handler {
+	mux := http.NewServeMux()
+	mux.HandleFunc("/healthz", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet && r.Method != http.MethodHead {
+			w.Header().Set("Allow", "GET, HEAD")
+			http.Error(w, http.StatusText(http.StatusMethodNotAllowed), http.StatusMethodNotAllowed)
+			return
+		}
+		if !s.running.Load() || (s.cfg.TCPListenerEnabled && s.tcpListenerUp.Load() == 0) {
+			http.Error(w, http.StatusText(http.StatusServiceUnavailable), http.StatusServiceUnavailable)
+			return
+		}
+		w.Header().Set("Cache-Control", "no-store")
+		w.Header().Set("X-Content-Type-Options", "nosniff")
+		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+		_, _ = w.Write([]byte("ok\n"))
+	})
+	return mux
+}
+
 func (s *Server) ServeMetrics(ctx context.Context, listener net.Listener) error {
+	return s.serveHTTP(ctx, listener, s.MetricsHandler())
+}
+
+func (s *Server) ServeHealth(ctx context.Context, listener net.Listener) error {
+	return s.serveHTTP(ctx, listener, s.HealthHandler())
+}
+
+func (s *Server) serveHTTP(ctx context.Context, listener net.Listener, handler http.Handler) error {
 	server := &http.Server{
-		Handler:           s.MetricsHandler(),
+		Handler:           handler,
 		ReadHeaderTimeout: 5 * time.Second,
 		IdleTimeout:       30 * time.Second,
 		MaxHeaderBytes:    16 * 1024,

@@ -10,6 +10,7 @@ package config
 import (
 	"bufio"
 	"fmt"
+	"net"
 	"net/netip"
 	"os"
 	"path/filepath"
@@ -30,6 +31,7 @@ type ResolverAddress struct {
 
 type resolverTarget struct {
 	addr     netip.Addr
+	host     string
 	prefix   netip.Prefix
 	isPrefix bool
 }
@@ -65,7 +67,11 @@ func LoadClientResolvers(filename string) ([]ResolverAddress, map[string]int, er
 		}
 
 		if !target.isPrefix {
-			addResolver(&endpoints, resolverMap, seenEndpoints, target.addr.String(), port)
+			host := target.host
+			if host == "" {
+				host = target.addr.String()
+			}
+			addResolver(&endpoints, resolverMap, seenEndpoints, host, port)
 			continue
 		}
 
@@ -95,7 +101,10 @@ func LoadClientResolvers(filename string) ([]ResolverAddress, map[string]int, er
 }
 
 func addResolver(endpoints *[]ResolverAddress, resolverMap map[string]int, seenEndpoints map[string]struct{}, ip string, port int) {
-	endpoint := netip.AddrPortFrom(netip.MustParseAddr(ip), uint16(port)).String()
+	if addr, err := netip.ParseAddr(ip); err == nil {
+		ip = addr.String()
+	}
+	endpoint := net.JoinHostPort(ip, strconv.Itoa(port))
 	if _, exists := seenEndpoints[endpoint]; exists {
 		return
 	}
@@ -166,12 +175,36 @@ func parseBareResolverTarget(text string) (resolverTarget, error) {
 	}
 
 	addr, err := netip.ParseAddr(text)
-	if err != nil {
-		return resolverTarget{}, fmt.Errorf("invalid resolver IP")
+	if err == nil {
+		return resolverTarget{
+			addr: addr.Unmap(),
+		}, nil
 	}
-	return resolverTarget{
-		addr: addr.Unmap(),
-	}, nil
+
+	host := strings.TrimSuffix(strings.ToLower(strings.TrimSpace(text)), ".")
+	if !validResolverHostname(host) {
+		return resolverTarget{}, fmt.Errorf("invalid resolver IP or hostname")
+	}
+	return resolverTarget{host: host}, nil
+}
+
+func validResolverHostname(host string) bool {
+	if host == "" || len(host) > 253 {
+		return false
+	}
+	for _, label := range strings.Split(host, ".") {
+		if len(label) == 0 || len(label) > 63 || label[0] == '-' || label[len(label)-1] == '-' {
+			return false
+		}
+		for i := 0; i < len(label); i++ {
+			ch := label[i]
+			if (ch >= 'a' && ch <= 'z') || (ch >= '0' && ch <= '9') || ch == '-' {
+				continue
+			}
+			return false
+		}
+	}
+	return true
 }
 
 func splitHostPort(text string) (string, string, error) {

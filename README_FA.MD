@@ -21,7 +21,7 @@
   <a href="https://t.me/whitedns">کانال تلگرام</a>
 </p>
 
-[یادداشت انتشار و راهنمای به‌روزرسانی ۲۱ اکتبر ۲۰۲۶](docs/RELEASE_AND_UPDATE_2026-10-21.md) · [دانلود کلاینت‌های بتا](#beta-client-downloads)
+[یادداشت انتشار و راهنمای به‌روزرسانی ۲۱ اکتبر ۲۰۲۶](docs/RELEASE_AND_UPDATE_2026-10-21.md) · [دانلود کلاینت‌های بتا](#beta-client-downloads) · [راهنمای استقرار Railway (TCP)](docs/RAILWAY_FA.md)
 
 <a id="cottenmax-beta"></a>
 
